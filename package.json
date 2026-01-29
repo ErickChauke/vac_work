@@ -1,0 +1,46 @@
+{
+  "name": "sms-monorepo",
+  "version": "1.0.0",
+  "description": "Stock Management System - Monorepo",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n \"BACKEND,FRONTEND\" -c \"green,magenta\" \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "build": "npm run build --workspaces",
+    "build:backend": "npm run build --workspace=backend",
+    "build:frontend": "npm run build --workspace=frontend",
+    "db:start": "cd backend && docker-compose up -d",
+    "db:stop": "cd backend && docker-compose down",
+    "db:logs": "cd backend && docker-compose logs -f postgres",
+    "db:reset": "cd backend && docker-compose down -v && docker-compose up -d",
+    "prisma:generate": "npm run prisma:generate --workspace=backend",
+    "prisma:migrate": "cd backend && npx prisma migrate dev",
+    "prisma:studio": "cd backend && npx prisma studio",
+    "prisma:seed": "cd backend && npm run seed",
+    "api:gen-spec": "npm run gen-docs --workspace=backend",
+    "api:gen-client": "npm run api:gen --workspace=frontend",
+    "api:gen": "npm run api:gen-spec && npm run api:gen-client"
+  },
+  "devDependencies": {
+    "@types/multer": "^2.0.0",
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@prisma/client": "^7.3.0",
+    "cloudinary": "^2.8.0",
+    "crypto": "^1.0.1",
+    "multer": "^2.0.2"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npm install && vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint . --rule \"@typescript-eslint/no-explicit-any: 0\"",
+    "lint:fix": "eslint . --ext .ts,.tsx --fix --rule \"@typescript-eslint/no-explicit-any: 0\"",
+    "preview": "vite preview",
+    "api:gen": "openapi-generator-cli generate -i ../backend/swagger_output.json -g typescript-axios -o src/api-client"
+  },
+  "dependencies": {
+    "@azure/msal-browser": "^4.26.2",
+    "@azure/msal-react": "^3.0.22",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "latest",
+    "@mui/material": "^7.3.7",
+    "@mui/x-date-pickers": "^8.25.0",
+    "@openapitools/openapi-generator-cli": "^2.25.2",
+    "@zxing/browser": "^0.1.5",
+    "axios": "^1.13.2",
+    "dayjs": "^1.11.19",
+    "jspdf": "^4.0.0",
+    "jspdf-autotable": "^5.0.7",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.12.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@openapitools/openapi-generator-cli": "^2.5.0",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.5",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "eslint": "^9.39.1",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "globals": "^16.5.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.46.4",
+    "vite": "^7.2.4"
+  }
+}

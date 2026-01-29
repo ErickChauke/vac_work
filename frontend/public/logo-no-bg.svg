@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Created with Vectornator (http://vectornator.io/) -->
+<svg height="30.711pt" stroke-miterlimit="10" style="fill-rule:nonzero;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;" version="1.1" viewBox="0 0 39.2607 30.711" width="39.26073257595984pt" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<defs/>
+<clipPath id="ArtboardFrame">
+<rect height="30.711" width="39.2607" x="0" y="0"/>
+</clipPath>
+<g clip-path="url(#ArtboardFrame)" id="Untitled">
+<path d="M26.937 14.5L27.181 14.534C28.013 14.661 30.863 15.174 33.959 16.612C39.122 19.007 39.311 21.845 39.254 23.313C39.154 25.982 36.406 27.926 33.911 28.838L33.824 28.87C31.308 29.77 27.368 30.364 27.368 30.364C29.285 28.383 30.522 25.621 30.522 22.639C30.522 19.414 29.11 16.513 26.937 14.499L26.937 14.5ZM16.847 0.026L23.409 12.336C22.1743 11.8675 20.8646 11.6282 19.544 11.63C13.478 11.63 8.564 16.558 8.564 22.638C8.564 25.718 9.824 28.498 11.854 30.498L11.664 30.494C10.9479 30.473 10.2343 30.3994 9.529 30.274L9.375 30.244C8.091 29.989 5.645 29.271 3.765 28.139C1.811 26.96-0.159 25.054 0.01 22.92L0.056 22.356C0.224 20.484 0.624 18.773 4.546 13.153C8.346 7.718 14.983 1.683 16.521 0.313L16.847 0.026ZM19.544 14.557C23.994 14.557 27.601 18.173 27.601 22.633C27.601 27.095 23.994 30.711 19.544 30.711C15.092 30.711 11.484 27.095 11.484 22.633C11.484 18.173 15.092 14.557 19.544 14.557Z" fill="#c80000" fill-rule="nonzero" opacity="1" stroke="none"/>
+</g>
+</svg>

@@ -1,0 +1,91 @@
+name: Deploy Frontend to Vercel
+
+on:
+  push:
+    branches: [main, frontend-workflows]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Cache npm
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            frontend/node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('frontend/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Install dependencies
+        run: |
+          if [ -f frontend/package-lock.json ]; then
+            npm ci --prefix frontend --no-audit --no-fund
+          else
+            npm install --prefix frontend --no-audit --no-fund
+          fi
+
+      - name: Install backend dependencies & generate OpenAPI spec
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          echo "Installing backend dependencies (so we can run gen-docs)"
+          if [ -f backend/package-lock.json ]; then
+            npm ci --prefix backend --no-audit --no-fund
+          else
+            npm install --prefix backend --no-audit --no-fund
+          fi
+          echo "Generating backend swagger_output.json"
+          npm run gen-docs --prefix backend
+
+      - name: Generate API client
+        run: |
+          echo "Checking if openapi-generator-cli is installed in frontend deps"
+          npm --prefix frontend ls @openapitools/openapi-generator-cli --depth=0 || true
+          if [ -x frontend/node_modules/.bin/openapi-generator-cli ]; then
+            echo "Using local openapi-generator-cli"
+            ./frontend/node_modules/.bin/openapi-generator-cli generate -i backend/swagger_output.json -g typescript-axios -o frontend/src/api-client --skip-validate-spec
+          else
+            echo "Local binary not found, falling back to npx --package"
+            npx --package @openapitools/openapi-generator-cli openapi-generator-cli generate -i backend/swagger_output.json -g typescript-axios -o frontend/src/api-client --skip-validate-spec
+          fi
+
+      - name: Patch generated API client
+        run: |
+          if [ -f frontend/scripts/patch-api-client.js ]; then
+            node frontend/scripts/patch-api-client.js || true
+            echo "Patched generated client (if necessary)"
+          else
+            echo "No patch script found, skipping"
+          fi
+
+      - name: Build frontend
+        run: npm run build --prefix frontend
+
+      - name: Check Vercel token
+        run: |
+          if [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then
+            echo "::error::VERCEL_TOKEN secret is not set." && exit 1
+          fi
+
+      - name: Deploy to Vercel (production)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          npx vercel --token "${{ secrets.VERCEL_TOKEN }}" --prod --yes --cwd frontend

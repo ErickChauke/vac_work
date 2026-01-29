@@ -1,0 +1,73 @@
+name: CI / Pull Request Checks
+
+on:
+  pull_request:
+    branches:
+      - "**"
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+jobs:
+  pr-checks:
+    name: PR checks (generate client, build, lint)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Cache npm cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-cache-${{ runner.os }}-lockfiles-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            npm-cache-${{ runner.os }}-lockfiles-
+
+      - name: Install dependencies (root)
+        run: |
+          set -e
+          npm ci || (echo "npm ci failed, falling back to npm install to refresh lockfile" && npm install)
+
+      - name: Generate backend OpenAPI (swagger.json)
+        run: npm run gen-docs --prefix backend
+
+      - name: Generate frontend API client
+        run: npm run api:gen --prefix frontend
+
+      - name: Patch generated API client
+        run: node ./frontend/scripts/patch-api-client.js
+
+      - name: TypeScript / Frontend build
+        run: npm run build --prefix frontend
+
+      - name: Backend build (typecheck)
+        run: npm run build --prefix backend
+
+      - name: Lint backend
+        run: npm run lint --prefix backend
+
+      - name: Lint frontend
+        run: npm run lint --prefix frontend
+
+      - name: Prisma generate (only if DATABASE_URL is available)
+        if: ${{ env.DATABASE_URL != '' }}
+        run: npm run prisma:generate --prefix backend
+
+      - name: Report status
+        run: echo "CI checks completed"

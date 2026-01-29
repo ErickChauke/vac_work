@@ -1,0 +1,361 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Office {
+  id        Int      @id @default(autoincrement())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users          User[]
+  items          Item[]
+  tasks          Task[]
+  stockMovements StockMovement[]
+  suppliers      Supplier[]
+  stockTakes     StockTake[]
+
+  @@map("offices")
+}
+
+model UserTypeEnum {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  userRoles UserRole[]
+
+  @@map("user_type_enum")
+}
+
+model TaskPriorityEnum {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  tasks Task[]
+
+  @@map("task_priority_enum")
+}
+
+model TaskTypeEnum {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  tasks Task[]
+
+  @@map("task_type_enum")
+}
+
+model MovementTypeEnum {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  stockMovements StockMovement[]
+
+  @@map("movement_type_enum")
+}
+
+model AttributeDataTypeEnum {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  itemTypeAttributes ItemTypeAttribute[]
+
+  @@map("attribute_data_type_enum")
+}
+
+model ItemType {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items              Item[]
+  itemTypeAttributes ItemTypeAttribute[]
+
+  @@map("item_types")
+}
+
+model ItemTypeAttribute {
+  id         Int      @id @default(autoincrement())
+  itemTypeId Int
+  name       String // e.g., "Brand", "Size", "Weight"
+  dataTypeId Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  itemType ItemType              @relation(fields: [itemTypeId], references: [id], onDelete: Cascade)
+  dataType AttributeDataTypeEnum @relation(fields: [dataTypeId], references: [id])
+
+  itemAttributes          ItemAttribute[]
+  itemTypeAttributeValues ItemTypeAttributeValue[] // Valid values for LOOKUP type
+
+  @@unique([itemTypeId, name])
+  @@map("item_type_attributes")
+}
+
+// ItemTypeAttributeValue - valid values for LOOKUP type attributes
+model ItemTypeAttributeValue {
+  id                  Int      @id @default(autoincrement())
+  itemTypeAttributeId Int
+  value               String
+  createdAt           DateTime @default(now())
+
+  itemTypeAttribute ItemTypeAttribute @relation(fields: [itemTypeAttributeId], references: [id], onDelete: Cascade)
+
+  @@unique([itemTypeAttributeId, value])
+  @@map("item_type_attribute_values")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  microsoftId  String    @unique
+  officeId     Int?
+  createdAt    DateTime  @default(now())
+  createdBy    Int? // User who created this version
+  deletedAt    DateTime?
+  deletedBy    Int? // User who deleted this record
+
+  office Office? @relation(fields: [officeId], references: [id])
+
+  creator          User?  @relation("UserVersionHistory", fields: [createdBy], references: [id])
+  createdVersions  User[] @relation("UserVersionHistory")
+  deleter          User?  @relation("UserDeletions", fields: [deletedBy], references: [id])
+  deletedUsers     User[] @relation("UserDeletions")
+
+  createdDeliveryContents   DeliveryContent[] @relation("DeliveryContentCreator")
+  deletedDeliveryContents   DeliveryContent[] @relation("DeliveryContentDeletor")
+
+  userRoles             UserRole[]
+  createdTasks          Task[]          @relation("TaskCreator")
+  stockMovements        StockMovement[] @relation("StockMovementUser")
+  createdStockMovements StockMovement[] @relation("StockMovementCreator")
+  createdItems          Item[]          @relation("ItemCreator")
+  notifications         Notification[]
+  createdStockTakes     StockTake[]     @relation("StockTakeCreator")
+
+  @@map("users")
+}
+
+model UserRole {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  userTypeId Int
+  createdAt  DateTime @default(now())
+
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userType UserTypeEnum @relation(fields: [userTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, userTypeId])
+  @@map("user_roles")
+}
+
+model Notification {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  title       String
+  description String
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Item {
+  id                Int       @id @default(autoincrement())
+  name              String
+  barcode           String? // Barcode for item scanning (optional for backward compatibility)
+  price             Decimal? @db.Decimal(10, 2)
+  itemTypeId        Int
+  stockCount        Int
+  lowStockThreshold Int
+  officeId          Int
+  createdAt         DateTime  @default(now())
+  createdBy         Int // User who created this version
+  imageUrl          String? // Cloudinary URL for display
+  imagePublicId     String? // Cloudinary public_id for deletion
+  perishable        Boolean   @default(false)
+  deletedAt         DateTime?
+  deletedBy         Int? // User who deleted this record
+
+  office   Office   @relation(fields: [officeId], references: [id])
+  itemType ItemType @relation(fields: [itemTypeId], references: [id])
+  creator  User     @relation("ItemCreator", fields: [createdBy], references: [id])
+
+  itemAttributes ItemAttribute[]
+  stockMovements StockMovement[]
+  stockTakeItems StockTakeItem[]
+  deliveryContents  DeliveryContent[]
+
+  @@unique([barcode, officeId])
+  @@map("items")
+}
+
+model Task {
+  id           Int       @id @default(autoincrement())
+  name         String
+  description  String?
+  priorityId   Int
+  typeId       Int? // Task type (DELIVERY, RETURN_ITEMS, USE_ITEMS, STOCK_TAKING)
+  rrule        String? // RRule format
+  startDate    DateTime
+  endDate      DateTime?
+  officeId     Int
+  createdAt    DateTime  @default(now())
+  createdBy    Int // User who created this version
+  deletedAt    DateTime?
+  deletedBy    Int? // User who deleted this record
+  supplierId   Int? // NEW: Foreign key (optional)
+
+  office   Office           @relation(fields: [officeId], references: [id])
+  priority TaskPriorityEnum @relation(fields: [priorityId], references: [id])
+  type     TaskTypeEnum?    @relation(fields: [typeId], references: [id])
+  creator  User             @relation("TaskCreator", fields: [createdBy], references: [id])
+  //New relation:
+  supplier Supplier? @relation(fields: [supplierId], references: [id])
+
+  stockMovements StockMovement[]
+  stockTakes     StockTake[]
+  deliveryContents DeliveryContent[]
+
+  @@map("tasks")
+}
+
+model StockMovement {
+  id             Int       @id @default(autoincrement())
+  itemId         Int
+  movementTypeId Int
+  quantity       Int
+  notes          String?
+  userId         Int
+  officeId       Int
+  taskId         Int?
+  createdAt      DateTime  @default(now())
+  createdBy      Int // User who created this version
+  replacedById   Int? // Points to the newer version of this stock movement
+  deletedAt      DateTime?
+  deletedBy      Int? // User who deleted this record
+
+  item         Item             @relation(fields: [itemId], references: [id])
+  movementType MovementTypeEnum @relation(fields: [movementTypeId], references: [id])
+  user         User             @relation("StockMovementUser", fields: [userId], references: [id])
+  creator      User             @relation("StockMovementCreator", fields: [createdBy], references: [id])
+  office       Office           @relation(fields: [officeId], references: [id])
+  task         Task?            @relation(fields: [taskId], references: [id])
+
+  replacedBy       StockMovement?  @relation("StockMovementVersionChain", fields: [replacedById], references: [id])
+  replacedVersions StockMovement[] @relation("StockMovementVersionChain")
+
+  @@map("stock_movements")
+}
+
+// ItemAttribute - actual attribute values for items
+model ItemAttribute {
+  id                  Int      @id @default(autoincrement())
+  itemId              Int
+  itemTypeAttributeId Int
+  value               String // For LOOKUP type, this should match a value in ItemTypeAttributeValue
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  item              Item              @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  itemTypeAttribute ItemTypeAttribute @relation(fields: [itemTypeAttributeId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, itemTypeAttributeId])
+  @@map("item_attributes")
+}
+
+//Added in delivery-sources branch
+model Supplier {
+  id           Int       @id @default(autoincrement())
+  name         String                      // ← No @unique anymore
+  contactEmail String?
+  contactPhone String?
+  notes        String?
+  officeId     Int                         // ← NEW: Link to office
+  createdAt    DateTime  @default(now())
+  createdBy    Int
+  deletedAt    DateTime?
+  deletedBy    Int?
+  
+  office Office @relation(fields: [officeId], references: [id])  // ← NEW
+  tasks  Task[]
+  
+  @@unique([name, officeId])  // ← NEW: Unique per office only
+  @@map("suppliers")
+}
+
+model StockTake {
+  id        Int       @id @default(autoincrement())
+  officeId  Int
+  taskId    Int?
+  dateStart DateTime
+  dateEnd   DateTime
+  notes     String?
+  createdAt DateTime  @default(now())
+  createdBy Int
+  deletedAt DateTime?
+  deletedBy Int?
+
+  office         Office          @relation(fields: [officeId], references: [id])
+  task           Task?           @relation(fields: [taskId], references: [id])
+  creator        User            @relation("StockTakeCreator", fields: [createdBy], references: [id])
+  stockTakeItems StockTakeItem[]
+
+  @@index([officeId])
+  @@map("stock_takes")
+}
+
+model StockTakeItem {
+  id            Int      @id @default(autoincrement())
+  stockTakeId   Int
+  itemId        Int
+  expectedStock Int
+  actualStock   Int
+  discrepancy   Int
+  createdAt     DateTime @default(now())
+
+  stockTake StockTake @relation(fields: [stockTakeId], references: [id], onDelete: Cascade)
+  item      Item      @relation(fields: [itemId], references: [id])
+
+  @@unique([stockTakeId, itemId])
+  @@map("stock_take_items")
+
+}
+
+model DeliveryContent {
+  id                Int       @id @default(autoincrement())
+  taskId            Int
+  itemId            Int
+  plannedQuantity   Int
+  packedQuantity    Int?      // null until packer updates it
+  status            String    @default("PENDING") // PENDING, PACKED, VERIFIED
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  createdBy         Int
+  deletedAt         DateTime?
+  deletedBy         Int?
+
+  task     Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  item     Item   @relation(fields: [itemId], references: [id])
+  creator  User   @relation("DeliveryContentCreator", fields: [createdBy], references: [id])
+  deleter  User?  @relation("DeliveryContentDeletor", fields: [deletedBy], references: [id])
+
+  @@unique([taskId, itemId]) // One item per delivery
+  @@map("delivery_contents")
+}
